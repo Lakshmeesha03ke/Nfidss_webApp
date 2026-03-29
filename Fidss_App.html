@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>FIDSS — Financial Investment Decision Support System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<style>
+:root {
+  --bg: #06080f;
+  --surface: #0d1117;
+  --surface2: #161b27;
+  --surface3: #1e2535;
+  --border: #232c3d;
+  --border2: #2e3a52;
+  --accent: #00e5ff;
+  --accent2: #7c4dff;
+  --accent3: #ff6b35;
+  --green: #00e676;
+  --red: #ff5252;
+  --yellow: #ffea00;
+  --text: #e8edf5;
+  --text2: #8899b0;
+  --text3: #4a5a72;
+  --glow: rgba(0,229,255,0.15);
+  --glow2: rgba(124,77,255,0.12);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  font-family:'DM Sans',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+#root{min-height:100vh;}
+ 
+/* SCROLLBAR */
+::-webkit-scrollbar{width:6px;}
+::-webkit-scrollbar-track{background:var(--surface);}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+ 
+/* ANIMATIONS */
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px);}to{opacity:1;transform:translateY(0);}}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
+@keyframes spin{to{transform:rotate(360deg);}}
+@keyframes scanline{0%{transform:translateY(-100%);}100%{transform:translateY(100vh);}}
+@keyframes glow{0%,100%{box-shadow:0 0 20px rgba(0,229,255,0.2);}50%{box-shadow:0 0 40px rgba(0,229,255,0.4);}}
+@keyframes ticker{0%{transform:translateX(0);}100%{transform:translateX(-50%);}}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0;}}
+@keyframes shimmer{0%{background-position:-200% 0;}100%{background-position:200% 0;}}
+@keyframes float{0%,100%{transform:translateY(0);}50%{transform:translateY(-8px);}}
+ 
+.fade-up{animation:fadeUp 0.6s ease both;}
+.fade-in{animation:fadeIn 0.4s ease both;}
+ 
+/* GRID BG */
+.grid-bg{
+  position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    linear-gradient(rgba(0,229,255,0.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,229,255,0.03) 1px,transparent 1px);
+  background-size:40px 40px;
+}
+.grid-bg::after{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 60% 50% at 50% 0%,rgba(0,229,255,0.06),transparent);
+}
+ 
+/* SCANLINE */
+.scanline{
+  position:fixed;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,rgba(0,229,255,0.3),transparent);
+  animation:scanline 8s linear infinite;pointer-events:none;z-index:1;
+}
+ 
+/* AUTH PAGES */
+.auth-page{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  position:relative;z-index:2;padding:20px;
+}
+.auth-card{
+  width:100%;max-width:440px;
+  background:var(--surface);
+  border:1px solid var(--border2);
+  border-radius:20px;
+  padding:48px 40px;
+  position:relative;
+  box-shadow:0 0 60px rgba(0,229,255,0.08),0 40px 80px rgba(0,0,0,0.5);
+  animation:fadeUp 0.7s ease both;
+}
+.auth-card::before{
+  content:'';position:absolute;inset:0;border-radius:20px;
+  background:linear-gradient(135deg,rgba(0,229,255,0.04),transparent 60%,rgba(124,77,255,0.04));
+  pointer-events:none;
+}
+.auth-logo{
+  display:flex;align-items:center;gap:12px;margin-bottom:32px;
+}
+.auth-logo-icon{
+  width:44px;height:44px;border-radius:12px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;font-weight:800;color:var(--bg);
+  font-family:'Syne',sans-serif;
+}
+.auth-logo-text{font-family:'Syne',sans-serif;font-size:18px;font-weight:700;color:var(--text);}
+.auth-logo-sub{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;letter-spacing:0.1em;}
+.auth-title{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;margin-bottom:8px;}
+.auth-sub{font-size:14px;color:var(--text2);margin-bottom:32px;line-height:1.5;}
+.form-group{margin-bottom:20px;}
+.form-label{display:block;font-size:12px;font-weight:500;color:var(--text2);margin-bottom:8px;letter-spacing:0.05em;text-transform:uppercase;}
+.form-input{
+  width:100%;background:var(--surface2);border:1px solid var(--border);
+  border-radius:10px;padding:13px 16px;color:var(--text);font-size:14px;
+  font-family:'DM Sans',sans-serif;transition:all 0.2s;outline:none;
+}
+.form-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,229,255,0.08);}
+.form-input::placeholder{color:var(--text3);}
+.form-input.error{border-color:var(--red);}
+.error-msg{font-size:12px;color:var(--red);margin-top:6px;}
+.password-wrap{position:relative;}
+.password-wrap .form-input{padding-right:44px;}
+.password-toggle{
+  position:absolute;right:14px;top:50%;transform:translateY(-50%);
+  background:none;border:none;color:var(--text3);cursor:pointer;font-size:16px;
+  transition:color 0.2s;
+}
+.password-toggle:hover{color:var(--accent);}
+.strength-bar{height:3px;border-radius:2px;margin-top:8px;background:var(--surface3);overflow:hidden;}
+.strength-fill{height:100%;border-radius:2px;transition:all 0.4s;}
+.btn-primary{
+  width:100%;padding:14px;border:none;border-radius:10px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:var(--bg);font-size:15px;font-weight:700;font-family:'Syne',sans-serif;
+  cursor:pointer;transition:all 0.2s;letter-spacing:0.02em;
+  position:relative;overflow:hidden;
+}
+.btn-primary::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(rgba(255,255,255,0.1),transparent);
+  border-radius:10px;
+}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 8px 30px rgba(0,229,255,0.3);}
+.btn-primary:active{transform:translateY(0);}
+.btn-primary:disabled{opacity:0.5;cursor:not-allowed;transform:none;}
+.auth-divider{display:flex;align-items:center;gap:12px;margin:24px 0;color:var(--text3);font-size:12px;}
+.auth-divider::before,.auth-divider::after{content:'';flex:1;height:1px;background:var(--border);}
+.auth-switch{text-align:center;font-size:14px;color:var(--text2);}
+.auth-switch a{color:var(--accent);cursor:pointer;text-decoration:none;font-weight:500;}
+.auth-switch a:hover{text-decoration:underline;}
+.success-toast{
+  position:fixed;top:24px;right:24px;z-index:1000;
+  background:var(--surface2);border:1px solid var(--green);border-radius:12px;
+  padding:14px 20px;display:flex;align-items:center;gap:10px;
+  font-size:14px;color:var(--green);
+  animation:fadeIn 0.3s ease;
+  box-shadow:0 8px 30px rgba(0,0,0,0.4);
+}
+.error-toast{
+  position:fixed;top:24px;right:24px;z-index:1000;
+  background:var(--surface2);border:1px solid var(--red);border-radius:12px;
+  padding:14px 20px;display:flex;align-items:center;gap:10px;
+  font-size:14px;color:var(--red);
+  animation:fadeIn 0.3s ease;
+  box-shadow:0 8px 30px rgba(0,0,0,0.4);
+}
+.checkbox-row{display:flex;align-items:center;gap:10px;margin-bottom:20px;}
+.checkbox-row input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px;cursor:pointer;}
+.checkbox-row label{font-size:13px;color:var(--text2);cursor:pointer;}
+ 
+/* DASHBOARD LAYOUT */
+.dashboard{display:flex;min-height:100vh;position:relative;z-index:2;}
+.sidebar{
+  width:260px;min-height:100vh;background:var(--surface);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  position:fixed;left:0;top:0;bottom:0;z-index:10;
+  transition:transform 0.3s;
+}
+.sidebar-logo{
+  padding:24px 20px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:12px;
+}
+.sidebar-logo-icon{
+  width:36px;height:36px;border-radius:10px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;font-weight:800;color:var(--bg);font-family:'Syne',sans-serif;
+  flex-shrink:0;
+}
+.sidebar-logo-name{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:var(--text);}
+.sidebar-logo-version{font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;}
+.sidebar-nav{flex:1;padding:16px 12px;overflow-y:auto;}
+.nav-section{margin-bottom:24px;}
+.nav-section-title{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.1em;padding:0 8px;margin-bottom:8px;font-family:'DM Mono',monospace;}
+.nav-item{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;
+  cursor:pointer;transition:all 0.15s;color:var(--text2);font-size:14px;font-weight:500;
+  margin-bottom:2px;
+}
+.nav-item:hover{background:var(--surface2);color:var(--text);}
+.nav-item.active{background:rgba(0,229,255,0.08);color:var(--accent);border:1px solid rgba(0,229,255,0.15);}
+.nav-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;background:var(--surface3);}
+.nav-item.active .nav-icon{background:rgba(0,229,255,0.1);}
+.sidebar-footer{padding:16px 12px;border-top:1px solid var(--border);}
+.user-pill{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;
+  background:var(--surface2);border-radius:10px;cursor:pointer;
+  transition:background 0.15s;
+}
+.user-pill:hover{background:var(--surface3);}
+.user-avatar{
+  width:32px;height:32px;border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:700;color:var(--bg);flex-shrink:0;
+  font-family:'Syne',sans-serif;
+}
+.user-name{font-size:13px;font-weight:600;color:var(--text);}
+.user-role{font-size:11px;color:var(--text3);}
+.main{margin-left:260px;flex:1;display:flex;flex-direction:column;}
+ 
+/* TOP BAR */
+.topbar{
+  height:64px;background:var(--surface);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 28px;position:sticky;top:0;z-index:5;
+}
+.topbar-left{display:flex;align-items:center;gap:16px;}
+.topbar-title{font-family:'Syne',sans-serif;font-size:18px;font-weight:700;}
+.topbar-right{display:flex;align-items:center;gap:12px;}
+.topbar-btn{
+  padding:8px 16px;border-radius:8px;border:1px solid var(--border2);
+  background:var(--surface2);color:var(--text2);font-size:13px;cursor:pointer;
+  transition:all 0.15s;display:flex;align-items:center;gap:6px;font-family:'DM Sans',sans-serif;
+}
+.topbar-btn:hover{border-color:var(--accent);color:var(--accent);}
+.live-dot{
+  width:8px;height:8px;border-radius:50%;background:var(--green);
+  animation:pulse 2s infinite;flex-shrink:0;
+}
+.market-status{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);font-family:'DM Mono',monospace;}
+ 
+/* TICKER TAPE */
+.ticker-tape{
+  height:36px;background:var(--surface2);border-bottom:1px solid var(--border);
+  overflow:hidden;display:flex;align-items:center;
+}
+.ticker-inner{
+  display:flex;align-items:center;gap:32px;white-space:nowrap;
+  animation:ticker 30s linear infinite;
+  padding-right:32px;
+}
+.ticker-item{
+  display:flex;align-items:center;gap:8px;font-size:12px;
+  font-family:'DM Mono',monospace;
+}
+.ticker-sym{color:var(--accent);font-weight:600;}
+.ticker-price{color:var(--text);}
+.ticker-chg{font-size:11px;padding:2px 6px;border-radius:4px;}
+.ticker-chg.pos{background:rgba(0,230,118,0.12);color:var(--green);}
+.ticker-chg.neg{background:rgba(255,82,82,0.12);color:var(--red);}
+ 
+/* PAGE CONTENT */
+.page{padding:28px;animation:fadeIn 0.3s ease;}
+ 
+/* STATS ROW */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px;}
+.stat-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;
+  position:relative;overflow:hidden;transition:border-color 0.2s,transform 0.2s;
+}
+.stat-card:hover{border-color:var(--border2);transform:translateY(-2px);}
+.stat-card::before{
+  content:'';position:absolute;top:0;right:0;width:80px;height:80px;
+  border-radius:50%;filter:blur(30px);opacity:0.3;
+}
+.stat-card.green::before{background:var(--green);}
+.stat-card.red::before{background:var(--red);}
+.stat-card.blue::before{background:var(--accent);}
+.stat-card.purple::before{background:var(--accent2);}
+.stat-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px;font-family:'DM Mono',monospace;}
+.stat-value{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;margin-bottom:4px;}
+.stat-sub{font-size:12px;color:var(--text2);}
+.stat-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:3px 8px;border-radius:20px;margin-top:6px;}
+.stat-badge.pos{background:rgba(0,230,118,0.1);color:var(--green);}
+.stat-badge.neg{background:rgba(255,82,82,0.1);color:var(--red);}
+ 
+/* CONTENT GRID */
+.content-grid{display:grid;grid-template-columns:1fr 340px;gap:20px;}
+.content-left{display:flex;flex-direction:column;gap:20px;}
+.content-right{display:flex;flex-direction:column;gap:20px;}
+ 
+/* CARDS */
+.card{
+  background:var(--surface);border:1px solid var(--border);border-radius:14px;
+  overflow:hidden;
+}
+.card-header{
+  padding:18px 20px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.card-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;}
+.card-body{padding:20px;}
+ 
+/* SEARCH */
+.search-bar{
+  display:flex;align-items:center;gap:12px;
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:12px;padding:12px 16px;margin-bottom:16px;
+  transition:border-color 0.2s;
+}
+.search-bar:focus-within{border-color:var(--accent);}
+.search-bar input{
+  flex:1;background:none;border:none;outline:none;
+  color:var(--text);font-size:14px;font-family:'DM Sans',sans-serif;
+}
+.search-bar input::placeholder{color:var(--text3);}
+.search-icon{color:var(--text3);font-size:16px;}
+.search-btn{
+  padding:8px 20px;border-radius:8px;border:none;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:var(--bg);font-size:13px;font-weight:700;cursor:pointer;
+  font-family:'Syne',sans-serif;transition:opacity 0.2s;white-space:nowrap;
+}
+.search-btn:hover{opacity:0.85;}
+.search-btn:disabled{opacity:0.4;cursor:not-allowed;}
+ 
+/* STOCK RESULT */
+.stock-result{
+  background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:20px;
+  animation:fadeUp 0.4s ease;
+}
+.stock-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px;}
+.stock-name-block{}
+.stock-ticker{font-family:'DM Mono',monospace;font-size:11px;color:var(--accent);letter-spacing:0.1em;margin-bottom:4px;}
+.stock-name{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;}
+.stock-price-block{text-align:right;}
+.stock-price{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;}
+.stock-change{font-size:13px;padding:4px 10px;border-radius:20px;margin-top:4px;display:inline-block;}
+.stock-change.pos{background:rgba(0,230,118,0.1);color:var(--green);}
+.stock-change.neg{background:rgba(255,82,82,0.1);color:var(--red);}
+ 
+/* METRICS GRID */
+.metrics-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px;}
+.metric{background:var(--surface3);border-radius:10px;padding:14px;}
+.metric-label{font-size:11px;color:var(--text3);margin-bottom:4px;font-family:'DM Mono',monospace;text-transform:uppercase;}
+.metric-value{font-size:18px;font-weight:700;font-family:'Syne',sans-serif;}
+.metric-value.green{color:var(--green);}
+.metric-value.red{color:var(--red);}
+.metric-value.yellow{color:var(--yellow);}
+.metric-sub{font-size:11px;color:var(--text3);margin-top:2px;}
+ 
+/* RSI GAUGE */
+.rsi-gauge-wrap{display:flex;flex-direction:column;align-items:center;padding:8px 0;}
+.rsi-track{width:100%;height:12px;background:var(--surface3);border-radius:6px;overflow:hidden;margin-bottom:8px;position:relative;}
+.rsi-fill{height:100%;border-radius:6px;transition:width 0.8s cubic-bezier(.34,1.56,.64,1);}
+.rsi-zones{display:flex;justify-content:space-between;font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;}
+.rsi-label{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;}
+ 
+/* RECOMMENDATION BADGE */
+.rec-banner{
+  border-radius:12px;padding:16px 20px;display:flex;align-items:center;gap:16px;
+  border:1px solid;
+}
+.rec-banner.buy{background:rgba(0,230,118,0.06);border-color:rgba(0,230,118,0.3);}
+.rec-banner.sell{background:rgba(255,82,82,0.06);border-color:rgba(255,82,82,0.3);}
+.rec-banner.hold{background:rgba(255,234,0,0.06);border-color:rgba(255,234,0,0.3);}
+.rec-icon{font-size:28px;flex-shrink:0;}
+.rec-action{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;}
+.rec-action.buy{color:var(--green);}
+.rec-action.sell{color:var(--red);}
+.rec-action.hold{color:var(--yellow);}
+.rec-reason{font-size:13px;color:var(--text2);margin-top:2px;}
+ 
+/* PORTFOLIO TABLE */
+.port-table{width:100%;border-collapse:collapse;}
+.port-table th{
+  font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;
+  padding:10px 12px;text-align:left;border-bottom:1px solid var(--border);
+  font-family:'DM Mono',monospace;
+}
+.port-table td{padding:12px 12px;border-bottom:1px solid var(--border);font-size:13px;}
+.port-table tr:last-child td{border-bottom:none;}
+.port-table tr:hover td{background:var(--surface2);}
+.port-ticker-badge{
+  font-family:'DM Mono',monospace;font-size:11px;font-weight:600;
+  background:rgba(0,229,255,0.08);color:var(--accent);
+  padding:3px 8px;border-radius:6px;display:inline-block;
+}
+.roi-badge{font-size:12px;padding:3px 8px;border-radius:6px;font-weight:600;}
+.roi-badge.pos{background:rgba(0,230,118,0.1);color:var(--green);}
+.roi-badge.neg{background:rgba(255,82,82,0.1);color:var(--red);}
+.rec-tag{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:600;}
+.rec-tag.buy{background:rgba(0,230,118,0.12);color:var(--green);}
+.rec-tag.sell{background:rgba(255,82,82,0.12);color:var(--red);}
+.rec-tag.hold{background:rgba(255,234,0,0.12);color:var(--yellow);}
+.btn-action{
+  padding:5px 12px;border-radius:6px;border:1px solid var(--border2);
+  background:none;color:var(--text2);font-size:12px;cursor:pointer;
+  transition:all 0.15s;font-family:'DM Sans',sans-serif;
+}
+.btn-action:hover{border-color:var(--accent);color:var(--accent);}
+.btn-action.danger:hover{border-color:var(--red);color:var(--red);}
+ 
+/* WATCHLIST */
+.watchlist-item{
+  padding:14px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px;
+  display:flex;align-items:center;justify-content:space-between;
+  transition:border-color 0.15s,transform 0.15s;cursor:pointer;
+}
+.watchlist-item:hover{border-color:var(--border2);transform:translateX(2px);}
+.wl-ticker{font-family:'DM Mono',monospace;font-size:13px;font-weight:600;color:var(--accent);}
+.wl-name{font-size:11px;color:var(--text3);margin-top:2px;}
+.wl-price{font-weight:700;font-family:'Syne',sans-serif;text-align:right;}
+.wl-chg{font-size:11px;text-align:right;margin-top:2px;}
+.wl-chg.pos{color:var(--green);}
+.wl-chg.neg{color:var(--red);}
+ 
+/* MINI CHART */
+.mini-chart{height:40px;display:flex;align-items:flex-end;gap:2px;padding:4px 0;}
+.mini-bar{flex:1;border-radius:2px 2px 0 0;min-width:4px;transition:height 0.5s;}
+ 
+/* AI INSIGHT */
+.ai-insight{
+  background:linear-gradient(135deg,rgba(124,77,255,0.08),rgba(0,229,255,0.04));
+  border:1px solid rgba(124,77,255,0.2);border-radius:12px;padding:16px;
+  position:relative;overflow:hidden;
+}
+.ai-insight::before{
+  content:'';position:absolute;top:0;right:0;width:100px;height:100px;
+  background:radial-gradient(circle,rgba(124,77,255,0.15),transparent);
+  pointer-events:none;
+}
+.ai-header{display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+.ai-badge{
+  font-size:10px;font-family:'DM Mono',monospace;font-weight:600;
+  padding:3px 8px;border-radius:20px;
+  background:rgba(124,77,255,0.15);color:var(--accent2);
+  border:1px solid rgba(124,77,255,0.3);
+  display:flex;align-items:center;gap:4px;
+}
+.ai-dot{width:6px;height:6px;border-radius:50%;background:var(--accent2);animation:pulse 1.5s infinite;}
+.ai-text{font-size:13px;color:var(--text2);line-height:1.6;}
+ 
+/* ADD TO PORTFOLIO FORM */
+.add-form{
+  background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:16px;
+}
+.add-form-grid{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end;}
+.form-group-sm{display:flex;flex-direction:column;gap:6px;}
+.label-sm{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;font-family:'DM Mono',monospace;}
+.input-sm{
+  background:var(--surface3);border:1px solid var(--border);border-radius:8px;
+  padding:10px 12px;color:var(--text);font-size:13px;outline:none;
+  font-family:'DM Sans',sans-serif;transition:border-color 0.2s;
+}
+.input-sm:focus{border-color:var(--accent);}
+.btn-add{
+  padding:10px 20px;border-radius:8px;border:none;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:var(--bg);font-size:13px;font-weight:700;cursor:pointer;
+  font-family:'Syne',sans-serif;white-space:nowrap;
+}
+.btn-add:hover{opacity:0.85;}
+ 
+/* LOADING SPINNER */
+.spinner{
+  width:20px;height:20px;border:2px solid var(--border);
+  border-top-color:var(--accent);border-radius:50%;
+  animation:spin 0.7s linear infinite;display:inline-block;
+}
+ 
+/* EMPTY STATE */
+.empty-state{text-align:center;padding:40px 20px;color:var(--text3);}
+.empty-icon{font-size:40px;margin-bottom:12px;opacity:0.4;}
+.empty-text{font-size:14px;}
+ 
+/* MARKET OVERVIEW */
+.market-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+.market-card{
+  background:var(--surface2);border:1px solid var(--border);border-radius:10px;
+  padding:14px;transition:border-color 0.15s;
+}
+.market-card:hover{border-color:var(--border2);}
+.mc-label{font-size:11px;color:var(--text3);margin-bottom:4px;font-family:'DM Mono',monospace;}
+.mc-value{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;}
+.mc-chg{font-size:11px;margin-top:2px;}
+.mc-chg.pos{color:var(--green);}
+.mc-chg.neg{color:var(--red);}
+ 
+/* TABS */
+.tabs{display:flex;gap:4px;background:var(--surface2);padding:4px;border-radius:10px;margin-bottom:20px;}
+.tab{
+  flex:1;padding:8px;border-radius:7px;border:none;background:none;
+  color:var(--text2);font-size:13px;cursor:pointer;transition:all 0.15s;
+  font-family:'DM Sans',sans-serif;font-weight:500;
+}
+.tab.active{background:var(--surface3);color:var(--text);}
+ 
+/* ALERT FEED */
+.alert-item{
+  display:flex;align-items:flex-start;gap:12px;padding:12px 0;
+  border-bottom:1px solid var(--border);
+}
+.alert-item:last-child{border-bottom:none;}
+.alert-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:4px;}
+.alert-dot.buy{background:var(--green);}
+.alert-dot.sell{background:var(--red);}
+.alert-dot.info{background:var(--accent);}
+.alert-content{}
+.alert-title{font-size:13px;font-weight:500;margin-bottom:2px;}
+.alert-time{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;}
+ 
+/* RESPONSIVE */
+@media(max-width:1100px){
+  .stats-row{grid-template-columns:repeat(2,1fr);}
+  .content-grid{grid-template-columns:1fr;}
+}
+@media(max-width:768px){
+  .sidebar{transform:translateX(-100%);}
+  .main{margin-left:0;}
+  .metrics-grid{grid-template-columns:repeat(2,1fr);}
+}
+ 
+/* PROGRESS BARS */
+.progress-wrap{background:var(--surface3);border-radius:4px;height:6px;overflow:hidden;margin-top:6px;}
+.progress-fill{height:100%;border-radius:4px;transition:width 1s;}
+ 
+/* NOTIFICATION DOT */
+.notif-dot{
+  width:8px;height:8px;border-radius:50%;background:var(--red);
+  position:absolute;top:-2px;right:-2px;border:2px solid var(--surface);
+}
+ 
+/* PORTFOLIO HEADER */
+.port-summary{
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--surface2);border-radius:10px;padding:16px;margin-bottom:16px;
+}
+.port-total{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;}
+.port-gain{font-size:13px;margin-top:2px;}
+ 
+/* MODAL OVERLAY */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:100;
+  display:flex;align-items:center;justify-content:center;padding:20px;
+  animation:fadeIn 0.2s;
+}
+.modal{
+  background:var(--surface);border:1px solid var(--border2);border-radius:16px;
+  width:100%;max-width:480px;padding:28px;
+  animation:fadeUp 0.3s ease;
+  box-shadow:0 30px 80px rgba(0,0,0,0.5);
+}
+.modal-title{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;margin-bottom:4px;}
+.modal-sub{font-size:13px;color:var(--text2);margin-bottom:24px;}
+.modal-footer{display:flex;justify-content:flex-end;gap:10px;margin-top:24px;}
+.btn-ghost{
+  padding:10px 20px;border-radius:8px;border:1px solid var(--border2);
+  background:none;color:var(--text2);font-size:14px;cursor:pointer;
+  font-family:'DM Sans',sans-serif;transition:all 0.15s;
+}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent);}
+ 
+/* PAGE TRANSITIONS */
+.page-enter{animation:fadeIn 0.25s ease;}
+ 
+/* RISK METER */
+.risk-meter{position:relative;}
+.risk-arc{width:120px;height:60px;overflow:hidden;margin:0 auto 8px;}
+.risk-arc svg{width:120px;height:60px;}
+ 
+/* SECTOR BADGE */
+.sector-badge{
+  font-size:11px;padding:3px 10px;border-radius:20px;
+  background:var(--surface3);color:var(--text2);display:inline-block;
+}
+ 
+/* CHART CONTAINER */
+.sparkline{height:60px;display:flex;align-items:flex-end;gap:1px;}
+.spark-bar{flex:1;border-radius:1px;min-width:2px;}
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="scanline"></div>
+<div id="root"></div>
+ 
+<script type="text/babel">
+const {useState, useEffect, useRef, useCallback} = React;
+ 
+// ─── MOCK DATA ───────────────────────────────────────────────────────────────
+const MOCK_STOCKS = {
+  AAPL:  {name:'Apple Inc.',price:189.30,change:+1.24,pct:+0.66,pe:29.4,beta:1.21,sector:'Technology',dma50:182.4,dma200:175.8,rsi:58,vol:82_000_000},
+  TSLA:  {name:'Tesla Inc.',price:248.42,change:-3.18,pct:-1.27,pe:68.2,beta:2.04,sector:'Automotive',dma50:241.0,dma200:228.5,rsi:44,vol:120_000_000},
+  MSFT:  {name:'Microsoft Corp.',price:415.60,change:+2.80,pct:+0.68,pe:34.1,beta:0.89,sector:'Technology',dma50:408.2,dma200:390.1,rsi:62,vol:24_000_000},
+  GOOGL: {name:'Alphabet Inc.',price:172.80,change:+0.95,pct:+0.55,pe:23.8,beta:1.05,sector:'Technology',dma50:168.5,dma200:156.3,rsi:55,vol:30_000_000},
+  AMZN:  {name:'Amazon.com Inc.',price:204.10,change:-1.45,pct:-0.71,pe:40.3,beta:1.34,sector:'E-Commerce',dma50:198.7,dma200:188.4,rsi:52,vol:45_000_000},
+  NVDA:  {name:'NVIDIA Corp.',price:875.20,change:+12.30,pct:+1.43,pe:65.4,beta:1.78,sector:'Semiconductors',dma50:820.4,dma200:680.2,rsi:68,vol:55_000_000},
+  META:  {name:'Meta Platforms',price:524.70,change:+3.10,pct:+0.59,pe:26.5,beta:1.15,sector:'Social Media',dma50:510.2,dma200:478.6,rsi:60,vol:18_000_000},
+  JPM:   {name:'JPMorgan Chase',price:213.40,change:-0.80,pct:-0.37,pe:12.4,beta:0.95,sector:'Finance',dma50:208.7,dma200:198.3,rsi:49,vol:12_000_000},
+  NFLX:  {name:'Netflix Inc.',price:628.90,change:+8.50,pct:+1.37,pe:38.7,beta:1.20,sector:'Streaming',dma50:598.4,dma200:556.2,rsi:66,vol:7_000_000},
+  RELIANCE:{name:'Reliance Industries',price:2890.50,change:+34.20,pct:+1.20,pe:28.3,beta:1.12,sector:'Conglomerate',dma50:2780.0,dma200:2620.0,rsi:59,vol:8_000_000},
+  TCS:   {name:'Tata Consultancy',price:3780.00,change:-22.50,pct:-0.59,pe:30.1,beta:0.78,sector:'IT Services',dma50:3820.0,dma200:3650.0,rsi:46,vol:3_500_000},
+  INFY:  {name:'Infosys Ltd.',price:1450.20,change:+18.60,pct:+1.30,pe:22.5,beta:0.85,sector:'IT Services',dma50:1410.0,dma200:1360.0,rsi:57,vol:6_000_000},
+};
+ 
+const MARKET_INDICES = [
+  {name:'S&P 500',value:'5,248.42',chg:'+0.34%',pos:true},
+  {name:'NASDAQ',value:'16,428.82',chg:'+0.52%',pos:true},
+  {name:'DOW',value:'39,807.37',chg:'-0.12%',pos:false},
+  {name:'NIFTY 50',value:'22,380.75',chg:'+0.28%',pos:true},
+  {name:'SENSEX',value:'73,667.96',chg:'+0.31%',pos:true},
+];
+ 
+function getRSIColor(rsi){
+  if(rsi > 70) return 'red';
+  if(rsi < 30) return 'green';
+  return 'yellow';
+}
+function getRSILabel(rsi){
+  if(rsi > 70) return 'Overbought';
+  if(rsi < 30) return 'Oversold';
+  return 'Neutral';
+}
+function getRecommendation(stock, buyPrice=null, inWatchlist=false){
+  const {rsi, price, dma50} = stock;
+  if(buyPrice){
+    const roi = ((price - buyPrice)/buyPrice)*100;
+    if(roi > 10 || rsi > 75) return {action:'SELL',type:'sell',reason:`ROI ${roi.toFixed(1)}% exceeds 10% target ${rsi>75?'& RSI overbought':''}.`};
+    if(Math.abs(roi) <= 5) return {action:'HOLD',type:'hold',reason:`Price within 5% of buy price. Monitor closely.`};
+  }
+  if(inWatchlist && rsi < 35 && price > dma50) return {action:'BUY',type:'buy',reason:`RSI oversold (${rsi}) & price above 50-DMA.`};
+  if(rsi < 35) return {action:'BUY',type:'buy',reason:`RSI is oversold at ${rsi}. Potential entry point.`};
+  if(rsi > 70) return {action:'SELL',type:'sell',reason:`RSI overbought at ${rsi}. Consider taking profits.`};
+  return {action:'HOLD',type:'hold',reason:`No strong signal. Price near fair value.`};
+}
+function generateSparkline(base, n=20){
+  const d=[]; let v=base;
+  for(let i=0;i<n;i++){v+=v*(Math.random()*0.04-0.02);d.push(v);}
+  return d;
+}
+function fmtNum(n){return n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmtPct(n){return (n>=0?'+':'')+n.toFixed(2)+'%';}
+ 
+// ─── USER STORE (localStorage) ────────────────────────────────────────────────
+const UserStore = {
+  getUsers(){try{return JSON.parse(localStorage.getItem('fidss_users')||'[]');}catch{return[];}},
+  saveUsers(u){localStorage.setItem('fidss_users',JSON.stringify(u));},
+  register(name,email,password){
+    const users=this.getUsers();
+    if(users.find(u=>u.email===email)) return {ok:false,msg:'Email already registered.'};
+    const hash = btoa(password+email+'fidss_salt_2024');
+    users.push({id:Date.now(),name,email,hash,created:new Date().toISOString()});
+    this.saveUsers(users); return {ok:true};
+  },
+  login(email,password){
+    const users=this.getUsers();
+    const u=users.find(u=>u.email===email);
+    if(!u) return {ok:false,msg:'No account found for this email.'};
+    const hash=btoa(password+email+'fidss_salt_2024');
+    if(u.hash!==hash) return {ok:false,msg:'Incorrect password.'};
+    return {ok:true,user:u};
+  },
+};
+ 
+// ─── PORTFOLIO STORE ─────────────────────────────────────────────────────────
+const PortStore = {
+  key:(uid)=>`fidss_port_${uid}`,
+  wlKey:(uid)=>`fidss_wl_${uid}`,
+  getPort(uid){try{return JSON.parse(localStorage.getItem(PortStore.key(uid))||'[]');}catch{return[];}},
+  savePort(uid,p){localStorage.setItem(PortStore.key(uid),JSON.stringify(p));},
+  getWl(uid){try{return JSON.parse(localStorage.getItem(PortStore.wlKey(uid))||'[]');}catch{return[];}},
+  saveWl(uid,w){localStorage.setItem(PortStore.wlKey(uid),JSON.stringify(w));},
+};
+ 
+// ─── TOAST ───────────────────────────────────────────────────────────────────
+function Toast({msg,type,onClose}){
+  useEffect(()=>{const t=setTimeout(onClose,3000);return()=>clearTimeout(t);},[]);
+  return <div className={type==='success'?'success-toast':'error-toast'}>
+    <span>{type==='success'?'✓':'✕'}</span>{msg}
+  </div>;
+}
+ 
+// ─── REGISTER PAGE ────────────────────────────────────────────────────────────
+function RegisterPage({onGotoLogin,onToast}){
+  const [form,setForm]=useState({name:'',email:'',password:'',confirm:'',agree:false});
+  const [errs,setErrs]=useState({});
+  const [showPw,setShowPw]=useState(false);
+  const [loading,setLoading]=useState(false);
+ 
+  const pwStrength=(p)=>{let s=0;if(p.length>=8)s++;if(/[A-Z]/.test(p))s++;if(/[0-9]/.test(p))s++;if(/[^a-zA-Z0-9]/.test(p))s++;return s;};
+  const strColor=['#ff5252','#ff9800','#ffea00','#00e676'];
+  const strLabel=['Weak','Fair','Good','Strong'];
+  const pw=form.password; const str=pwStrength(pw);
+ 
+  const validate=()=>{
+    const e={};
+    if(!form.name.trim()) e.name='Full name is required.';
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email='Enter a valid email address.';
+    if(pw.length<8) e.password='Password must be at least 8 characters.';
+    if(pw!==form.confirm) e.confirm='Passwords do not match.';
+    if(!form.agree) e.agree='You must accept the terms.';
+    setErrs(e); return Object.keys(e).length===0;
+  };
+ 
+  const submit=async()=>{
+    if(!validate()) return;
+    setLoading(true);
+    await new Promise(r=>setTimeout(r,800));
+    const res=UserStore.register(form.name.trim(),form.email.trim(),form.password);
+    setLoading(false);
+    if(res.ok){onToast('Account created! Please log in.','success');setTimeout(onGotoLogin,500);}
+    else setErrs({email:res.msg});
+  };
+ 
+  return <div className="auth-page">
+    <div className="auth-card">
+      <div className="auth-logo">
+        <div className="auth-logo-icon">F</div>
+        <div><div className="auth-logo-text">FIDSS</div><div className="auth-logo-sub">FINANCIAL DECISION SYSTEM</div></div>
+      </div>
+      <h1 className="auth-title">Create Account</h1>
+      <p className="auth-sub">Start your investment journey with AI-powered insights.</p>
+ 
+      <div className="form-group">
+        <label className="form-label">Full Name</label>
+        <input className={`form-input${errs.name?' error':''}`} placeholder="e.g. Arjun Sharma"
+          value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/>
+        {errs.name&&<p className="error-msg">{errs.name}</p>}
+      </div>
+      <div className="form-group">
+        <label className="form-label">Email Address</label>
+        <input className={`form-input${errs.email?' error':''}`} type="email" placeholder="you@example.com"
+          value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/>
+        {errs.email&&<p className="error-msg">{errs.email}</p>}
+      </div>
+      <div className="form-group">
+        <label className="form-label">Password</label>
+        <div className="password-wrap">
+          <input className={`form-input${errs.password?' error':''}`} type={showPw?'text':'password'}
+            placeholder="Min. 8 characters"
+            value={form.password} onChange={e=>setForm({...form,password:e.target.value})}/>
+          <button className="password-toggle" onClick={()=>setShowPw(!showPw)}>{showPw?'🙈':'👁️'}</button>
+        </div>
+        {pw&&<><div className="strength-bar"><div className="strength-fill" style={{width:(str/4*100)+'%',background:strColor[str-1]}}/></div>
+        <div style={{fontSize:11,color:strColor[str-1],marginTop:4}}>{strLabel[str-1]} password</div></>}
+        {errs.password&&<p className="error-msg">{errs.password}</p>}
+      </div>
+      <div className="form-group">
+        <label className="form-label">Confirm Password</label>
+        <div className="password-wrap">
+          <input className={`form-input${errs.confirm?' error':''}`} type={showPw?'text':'password'}
+            placeholder="Repeat password"
+            value={form.confirm} onChange={e=>setForm({...form,confirm:e.target.value})}/>
+        </div>
+        {errs.confirm&&<p className="error-msg">{errs.confirm}</p>}
+      </div>
+      <div className="checkbox-row">
+        <input type="checkbox" id="agree" checked={form.agree} onChange={e=>setForm({...form,agree:e.target.checked})}/>
+        <label htmlFor="agree">I agree to the Terms of Service and Privacy Policy</label>
+      </div>
+      {errs.agree&&<p className="error-msg" style={{marginTop:-12,marginBottom:12}}>{errs.agree}</p>}
+ 
+      <button className="btn-primary" onClick={submit} disabled={loading}>
+        {loading?<span className="spinner"/>:'Create Account →'}
+      </button>
+      <div className="auth-divider">or</div>
+      <p className="auth-switch">Already have an account? <a onClick={onGotoLogin}>Sign in</a></p>
+    </div>
+  </div>;
+}
+ 
+// ─── LOGIN PAGE ───────────────────────────────────────────────────────────────
+function LoginPage({onLogin,onGotoRegister,onToast}){
+  const [form,setForm]=useState({email:'',password:'',remember:false});
+  const [errs,setErrs]=useState({});
+  const [showPw,setShowPw]=useState(false);
+  const [loading,setLoading]=useState(false);
+ 
+  const submit=async()=>{
+    const e={};
+    if(!form.email) e.email='Email is required.';
+    if(!form.password) e.password='Password is required.';
+    setErrs(e); if(Object.keys(e).length) return;
+    setLoading(true);
+    await new Promise(r=>setTimeout(r,700));
+    const res=UserStore.login(form.email.trim(),form.password);
+    setLoading(false);
+    if(res.ok) onLogin(res.user);
+    else setErrs({password:res.msg});
+  };
+ 
+  return <div className="auth-page">
+    <div className="auth-card">
+      <div className="auth-logo">
+        <div className="auth-logo-icon">F</div>
+        <div><div className="auth-logo-text">FIDSS</div><div className="auth-logo-sub">FINANCIAL DECISION SYSTEM</div></div>
+      </div>
+      <h1 className="auth-title">Welcome back</h1>
+      <p className="auth-sub">Sign in to access your portfolio and AI-powered insights.</p>
+ 
+      <div className="form-group">
+        <label className="form-label">Email Address</label>
+        <input className={`form-input${errs.email?' error':''}`} type="email" placeholder="you@example.com"
+          value={form.email} onChange={e=>setForm({...form,email:e.target.value})}
+          onKeyDown={e=>e.key==='Enter'&&submit()}/>
+        {errs.email&&<p className="error-msg">{errs.email}</p>}
+      </div>
+      <div className="form-group">
+        <label className="form-label">Password</label>
+        <div className="password-wrap">
+          <input className={`form-input${errs.password?' error':''}`} type={showPw?'text':'password'}
+            placeholder="Your password"
+            value={form.password} onChange={e=>setForm({...form,password:e.target.value})}
+            onKeyDown={e=>e.key==='Enter'&&submit()}/>
+          <button className="password-toggle" onClick={()=>setShowPw(!showPw)}>{showPw?'🙈':'👁️'}</button>
+        </div>
+        {errs.password&&<p className="error-msg">{errs.password}</p>}
+      </div>
+      <div className="checkbox-row">
+        <input type="checkbox" id="rem" checked={form.remember} onChange={e=>setForm({...form,remember:e.target.checked})}/>
+        <label htmlFor="rem">Remember me on this device</label>
+      </div>
+ 
+      <button className="btn-primary" onClick={submit} disabled={loading}>
+        {loading?<span className="spinner"/>:'Sign In →'}
+      </button>
+      <div className="auth-divider">or</div>
+      <p className="auth-switch">New to FIDSS? <a onClick={onGotoRegister}>Create an account</a></p>
+    </div>
+  </div>;
+}
+ 
+// ─── TICKER TAPE ─────────────────────────────────────────────────────────────
+function TickerTape(){
+  const tickers=Object.entries(MOCK_STOCKS).map(([sym,s])=>({sym,price:s.price,pct:s.pct}));
+  const doubled=[...tickers,...tickers];
+  return <div className="ticker-tape">
+    <div className="ticker-inner">
+      {doubled.map((t,i)=><span key={i} className="ticker-item">
+        <span className="ticker-sym">{t.sym}</span>
+        <span className="ticker-price">${fmtNum(t.price)}</span>
+        <span className={`ticker-chg ${t.pct>=0?'pos':'neg'}`}>{fmtPct(t.pct)}</span>
+      </span>)}
+    </div>
+  </div>;
+}
+ 
+// ─── SPARKLINE ───────────────────────────────────────────────────────────────
+function Sparkline({data,positive}){
+  const min=Math.min(...data),max=Math.max(...data),range=max-min||1;
+  return <div className="sparkline">
+    {data.map((v,i)=><div key={i} className="spark-bar" style={{
+      height:((v-min)/range*80+20)+'%',
+      background:positive?'var(--green)':'var(--red)',
+      opacity:0.4+0.6*(i/data.length),
+    }}/>)}
+  </div>;
+}
+ 
+// ─── DASHBOARD ───────────────────────────────────────────────────────────────
+function Dashboard({user,onLogout,onToast}){
+  const uid=user.id;
+  const [page,setPage]=useState('overview');
+  const [portfolio,setPortfolio]=useState(()=>PortStore.getPort(uid));
+  const [watchlist,setWatchlist]=useState(()=>PortStore.getWl(uid));
+  const [searchTicker,setSearchTicker]=useState('');
+  const [searchResult,setSearchResult]=useState(null);
+  const [searching,setSearching]=useState(false);
+  const [addQty,setAddQty]=useState('');
+  const [addPrice,setAddPrice]=useState('');
+  const [modal,setModal]=useState(null);
+ 
+  const savePort=(p)=>{setPortfolio(p);PortStore.savePort(uid,p);};
+  const saveWl=(w)=>{setWatchlist(w);PortStore.saveWl(uid,w);};
+ 
+  const doSearch=async()=>{
+    if(!searchTicker.trim()) return;
+    setSearching(true); setSearchResult(null);
+    await new Promise(r=>setTimeout(r,600));
+    const key=searchTicker.toUpperCase().trim();
+    const s=MOCK_STOCKS[key];
+    if(s) setSearchResult({ticker:key,...s,spark:generateSparkline(s.price)});
+    else {onToast('Ticker not found. Try AAPL, TSLA, MSFT, NVDA, RELIANCE…','error');}
+    setSearching(false);
+  };
+ 
+  const addToPort=()=>{
+    if(!searchResult||!addQty||!addPrice) return;
+    const qty=parseFloat(addQty), price=parseFloat(addPrice);
+    if(isNaN(qty)||qty<=0||isNaN(price)||price<=0){onToast('Enter valid quantity and price.','error');return;}
+    const existing=portfolio.find(p=>p.ticker===searchResult.ticker);
+    let newPort;
+    if(existing){
+      const totalShares=existing.qty+qty;
+      const avgPrice=(existing.avgPrice*existing.qty+price*qty)/totalShares;
+      newPort=portfolio.map(p=>p.ticker===searchResult.ticker?{...p,qty:totalShares,avgPrice}:p);
+    } else {
+      newPort=[...portfolio,{ticker:searchResult.ticker,name:searchResult.name,qty,avgPrice:price,added:Date.now()}];
+    }
+    savePort(newPort); setAddQty(''); setAddPrice('');
+    onToast(`${searchResult.ticker} added to portfolio!`,'success');
+  };
+ 
+  const addToWatchlist=()=>{
+    if(!searchResult) return;
+    if(watchlist.find(w=>w.ticker===searchResult.ticker)){onToast('Already in watchlist.','error');return;}
+    saveWl([...watchlist,{ticker:searchResult.ticker,name:searchResult.name,added:Date.now()}]);
+    onToast(`${searchResult.ticker} added to watchlist!`,'success');
+  };
+ 
+  const removeFromPort=(ticker)=>{savePort(portfolio.filter(p=>p.ticker!==ticker));onToast('Removed from portfolio.','success');};
+  const removeFromWl=(ticker)=>{saveWl(watchlist.filter(w=>w.ticker!==ticker));};
+ 
+  // Portfolio stats
+  const totalInvested=portfolio.reduce((s,p)=>s+p.qty*p.avgPrice,0);
+  const totalCurrent=portfolio.reduce((s,p)=>{const st=MOCK_STOCKS[p.ticker];return s+(st?p.qty*st.price:p.qty*p.avgPrice);},0);
+  const totalGain=totalCurrent-totalInvested;
+  const totalRoi=totalInvested>0?(totalGain/totalInvested)*100:0;
+ 
+  // Alerts
+  const alerts=[];
+  portfolio.forEach(p=>{
+    const st=MOCK_STOCKS[p.ticker];
+    if(!st) return;
+    const rec=getRecommendation(st,p.avgPrice,watchlist.some(w=>w.ticker===p.ticker));
+    if(rec.type==='sell') alerts.push({type:'sell',title:`Sell signal for ${p.ticker}`,reason:rec.reason,time:'Just now'});
+    if(rec.type==='buy' && !portfolio.find(x=>x.ticker===p.ticker)) alerts.push({type:'buy',title:`Buy opportunity: ${p.ticker}`,reason:rec.reason,time:'2m ago'});
+  });
+  watchlist.forEach(w=>{
+    const st=MOCK_STOCKS[w.ticker];
+    if(!st) return;
+    const rec=getRecommendation(st,null,true);
+    if(rec.type==='buy') alerts.push({type:'buy',title:`Watchlist: ${w.ticker} — ${rec.action}`,reason:rec.reason,time:'5m ago'});
+  });
+  if(!alerts.length) alerts.push({type:'info',title:'Market update: NIFTY up 0.28%',reason:'Indian markets showing positive momentum.',time:'10m ago'});
+ 
+  return <div className="dashboard">
+    {/* SIDEBAR */}
+    <div className="sidebar">
+      <div className="sidebar-logo">
+        <div className="sidebar-logo-icon">F</div>
+        <div><div className="sidebar-logo-name">FIDSS</div><div className="sidebar-logo-version">v2.0 PRO</div></div>
+      </div>
+      <nav className="sidebar-nav">
+        <div className="nav-section">
+          <div className="nav-section-title">Main</div>
+          {[
+            {id:'overview',icon:'📊',label:'Overview'},
+            {id:'search',icon:'🔍',label:'Stock Analysis'},
+            {id:'portfolio',icon:'💼',label:'Portfolio'},
+            {id:'watchlist',icon:'⭐',label:'Watchlist'},
+          ].map(n=><div key={n.id} className={`nav-item${page===n.id?' active':''}`} onClick={()=>setPage(n.id)}>
+            <div className="nav-icon">{n.icon}</div>{n.label}
+          </div>)}
+        </div>
+        <div className="nav-section">
+          <div className="nav-section-title">Intelligence</div>
+          {[
+            {id:'signals',icon:'🎯',label:'Trade Signals'},
+            {id:'risk',icon:'⚡',label:'Risk Meter'},
+          ].map(n=><div key={n.id} className={`nav-item${page===n.id?' active':''}`} onClick={()=>setPage(n.id)}>
+            <div className="nav-icon">{n.icon}</div>{n.label}
+          </div>)}
+        </div>
+      </nav>
+      <div className="sidebar-footer">
+        <div className="user-pill" onClick={()=>setModal('logout')}>
+          <div className="user-avatar">{user.name[0].toUpperCase()}</div>
+          <div><div className="user-name">{user.name}</div><div className="user-role">Investor</div></div>
+          <span style={{marginLeft:'auto',color:'var(--text3)',fontSize:12}}>⟩</span>
+        </div>
+      </div>
+    </div>
+ 
+    {/* MAIN */}
+    <div className="main">
+      <div className="topbar">
+        <div className="topbar-left">
+          <div className="topbar-title">{
+            {overview:'Market Overview',search:'Stock Analysis',portfolio:'My Portfolio',watchlist:'Watchlist',signals:'Trade Signals',risk:'Risk Assessment'}[page]
+          }</div>
+        </div>
+        <div className="topbar-right">
+          <div className="market-status"><div className="live-dot"/>LIVE</div>
+          <button className="topbar-btn" onClick={()=>setPage('search')}>＋ Analyse Stock</button>
+          <button className="topbar-btn" onClick={()=>setModal('logout')} style={{borderColor:'rgba(255,82,82,0.3)',color:'var(--red)'}}>⏏ Logout</button>
+        </div>
+      </div>
+      <TickerTape/>
+ 
+      {/* PAGES */}
+      <div style={{flex:1,overflow:'auto'}}>
+        {page==='overview'&&<OverviewPage portfolio={portfolio} watchlist={watchlist} alerts={alerts}
+          totalInvested={totalInvested} totalCurrent={totalCurrent} totalGain={totalGain} totalRoi={totalRoi} setPage={setPage}/>}
+        {page==='search'&&<SearchPage searchTicker={searchTicker} setSearchTicker={setSearchTicker}
+          doSearch={doSearch} searching={searching} searchResult={searchResult} watchlist={watchlist}
+          portfolio={portfolio} addQty={addQty} setAddQty={setAddQty} addPrice={addPrice} setAddPrice={setAddPrice}
+          addToPort={addToPort} addToWatchlist={addToWatchlist}/>}
+        {page==='portfolio'&&<PortfolioPage portfolio={portfolio} watchlist={watchlist} removeFromPort={removeFromPort}/>}
+        {page==='watchlist'&&<WatchlistPage watchlist={watchlist} portfolio={portfolio} removeFromWl={removeFromWl} setPage={setPage} setSearchTicker={setSearchTicker}/>}
+        {page==='signals'&&<SignalsPage portfolio={portfolio} watchlist={watchlist}/>}
+        {page==='risk'&&<RiskPage portfolio={portfolio}/>}
+      </div>
+    </div>
+ 
+    {/* LOGOUT MODAL */}
+    {modal==='logout'&&<div className="modal-overlay" onClick={()=>setModal(null)}>
+      <div className="modal" onClick={e=>e.stopPropagation()}>
+        <div className="modal-title">Sign out of FIDSS?</div>
+        <div className="modal-sub">Your portfolio data is saved locally and will be here when you return.</div>
+        <div className="modal-footer">
+          <button className="btn-ghost" onClick={()=>setModal(null)}>Cancel</button>
+          <button className="btn-primary" style={{width:'auto',padding:'10px 24px'}} onClick={onLogout}>Sign Out</button>
+        </div>
+      </div>
+    </div>}
+  </div>;
+}
+ 
+// ─── OVERVIEW PAGE ────────────────────────────────────────────────────────────
+function OverviewPage({portfolio,watchlist,alerts,totalInvested,totalCurrent,totalGain,totalRoi,setPage}){
+  return <div className="page fade-up">
+    <div className="stats-row">
+      <div className="stat-card blue">
+        <div className="stat-label">Portfolio Value</div>
+        <div className="stat-value" style={{color:'var(--accent)'}}>₹{fmtNum(totalCurrent||0)}</div>
+        <div className="stat-sub">{portfolio.length} holdings</div>
+      </div>
+      <div className={`stat-card ${totalGain>=0?'green':'red'}`}>
+        <div className="stat-label">Total P&L</div>
+        <div className="stat-value" style={{color:totalGain>=0?'var(--green)':'var(--red)'}}>{totalGain>=0?'+':''}{fmtNum(totalGain||0)}</div>
+        <div className="stat-badge" style={{display:'inline-flex'}} className={`stat-badge ${totalRoi>=0?'pos':'neg'}`}>{fmtPct(totalRoi||0)} ROI</div>
+      </div>
+      <div className="stat-card purple">
+        <div className="stat-label">Watchlist</div>
+        <div className="stat-value" style={{color:'var(--accent2)'}}>{watchlist.length}</div>
+        <div className="stat-sub">Monitored stocks</div>
+      </div>
+      <div className="stat-card">
+        <div className="stat-label">Active Signals</div>
+        <div className="stat-value" style={{color:'var(--yellow)'}}>{alerts.length}</div>
+        <div className="stat-sub">Pending action items</div>
+      </div>
+    </div>
+ 
+    <div className="content-grid">
+      <div className="content-left">
+        {/* Market Overview */}
+        <div className="card">
+          <div className="card-header">
+            <div className="card-title">📈 Global Markets</div>
+            <div style={{fontSize:11,color:'var(--green)',fontFamily:"'DM Mono',monospace",display:'flex',alignItems:'center',gap:4}}>
+              <div className="live-dot"/>LIVE
+            </div>
+          </div>
+          <div className="card-body">
+            <div className="market-cards">
+              {MARKET_INDICES.map((m,i)=><div key={i} className="market-card">
+                <div className="mc-label">{m.name}</div>
+                <div className="mc-value">{m.value}</div>
+                <div className={`mc-chg ${m.pos?'pos':'neg'}`}>{m.chg} today</div>
+              </div>)}
+            </div>
+          </div>
+        </div>
+ 
+        {/* Quick Portfolio Summary */}
+        {portfolio.length>0&&<div className="card">
+          <div className="card-header">
+            <div className="card-title">💼 Portfolio Snapshot</div>
+            <button className="topbar-btn" onClick={()=>setPage('portfolio')}>View All →</button>
+          </div>
+          <div className="card-body" style={{padding:0}}>
+            <table className="port-table">
+              <thead><tr>
+                <th>Ticker</th><th>Qty</th><th>Avg Buy</th><th>Current</th><th>P&L</th><th>Signal</th>
+              </tr></thead>
+              <tbody>
+                {portfolio.slice(0,4).map((p,i)=>{
+                  const st=MOCK_STOCKS[p.ticker];
+                  if(!st) return null;
+                  const pnl=(st.price-p.avgPrice)*p.qty;
+                  const roi=((st.price-p.avgPrice)/p.avgPrice)*100;
+                  const rec=getRecommendation(st,p.avgPrice,watchlist.some(w=>w.ticker===p.ticker));
+                  return <tr key={i}>
+                    <td><span className="port-ticker-badge">{p.ticker}</span></td>
+                    <td>{p.qty}</td>
+                    <td>₹{fmtNum(p.avgPrice)}</td>
+                    <td>₹{fmtNum(st.price)}</td>
+                    <td><span className={`roi-badge ${pnl>=0?'pos':'neg'}`}>{pnl>=0?'+':''}{fmtNum(pnl)} ({fmtPct(roi)})</span></td>
+                    <td><span className={`rec-tag ${rec.type}`}>{rec.action}</span></td>
+                  </tr>;
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>}
+ 
+        {!portfolio.length&&<div className="card">
+          <div className="card-body">
+            <div className="empty-state">
+              <div className="empty-icon">💼</div>
+              <div className="empty-text">No holdings yet.</div>
+              <button className="btn-primary" style={{width:'auto',padding:'12px 28px',marginTop:16}} onClick={()=>setPage('search')}>Search & Add Stocks →</button>
+            </div>
+          </div>
+        </div>}
+      </div>
+ 
+      <div className="content-right">
+        {/* Alerts */}
+        <div className="card">
+          <div className="card-header">
+            <div className="card-title">🔔 Smart Alerts</div>
+            <span style={{fontSize:11,background:'rgba(255,82,82,0.1)',color:'var(--red)',padding:'2px 8px',borderRadius:20}}>{alerts.length}</span>
+          </div>
+          <div className="card-body">
+            {alerts.map((a,i)=><div key={i} className="alert-item">
+              <div className={`alert-dot ${a.type}`}/>
+              <div className="alert-content">
+                <div className="alert-title">{a.title}</div>
+                <div className="alert-time">{a.reason}</div>
+                <div className="alert-time" style={{marginTop:4}}>{a.time}</div>
+              </div>
+            </div>)}
+          </div>
+        </div>
+ 
+        {/* Watchlist mini */}
+        {watchlist.length>0&&<div className="card">
+          <div className="card-header">
+            <div className="card-title">⭐ Watchlist</div>
+            <button className="topbar-btn" onClick={()=>setPage('watchlist')}>Manage →</button>
+          </div>
+          <div className="card-body">
+            {watchlist.slice(0,5).map((w,i)=>{
+              const st=MOCK_STOCKS[w.ticker];
+              if(!st) return null;
+              return <div key={i} className="watchlist-item">
+                <div><div className="wl-ticker">{w.ticker}</div><div className="wl-name">{w.name}</div></div>
+                <div><div className="wl-price">${fmtNum(st.price)}</div>
+                <div className={`wl-chg ${st.pct>=0?'pos':'neg'}`}>{fmtPct(st.pct)}</div></div>
+              </div>;
+            })}
+          </div>
+        </div>}
+      </div>
+    </div>
+  </div>;
+}
+ 
+// ─── SEARCH PAGE ──────────────────────────────────────────────────────────────
+function SearchPage({searchTicker,setSearchTicker,doSearch,searching,searchResult,watchlist,portfolio,addQty,setAddQty,addPrice,setAddPrice,addToPort,addToWatchlist}){
+  const sr=searchResult;
+  const inWl=sr&&watchlist.some(w=>w.ticker===sr.ticker);
+  const inPort=sr&&portfolio.some(p=>p.ticker===sr.ticker);
+  const portEntry=sr&&portfolio.find(p=>p.ticker===sr.ticker);
+  const rec=sr&&getRecommendation(sr,portEntry?.avgPrice,inWl);
+ 
+  return <div className="page fade-up">
+    <div className="card" style={{marginBottom:20}}>
+      <div className="card-header"><div className="card-title">🔍 Stock Analysis Engine</div></div>
+      <div className="card-body">
+        <p style={{fontSize:13,color:'var(--text2)',marginBottom:16}}>
+          Enter a ticker symbol to get real-time analysis, technical indicators, and AI-powered recommendations.<br/>
+          <span style={{color:'var(--text3)'}}>Try: AAPL · TSLA · MSFT · NVDA · GOOGL · META · RELIANCE · TCS · INFY</span>
+        </p>
+        <div className="search-bar">
+          <span className="search-icon">🔍</span>
+          <input placeholder="Enter ticker symbol (e.g. AAPL, TSLA, RELIANCE)…"
+            value={searchTicker} onChange={e=>setSearchTicker(e.target.value.toUpperCase())}
+            onKeyDown={e=>e.key==='Enter'&&doSearch()}/>
+          <button className="search-btn" onClick={doSearch} disabled={searching}>
+            {searching?<span className="spinner"/>:'Analyse →'}
+          </button>
+        </div>
+ 
+        {sr&&<div className="stock-result">
+          {/* Header */}
+          <div className="stock-header">
+            <div className="stock-name-block">
+              <div className="stock-ticker">{sr.ticker} · {sr.sector}</div>
+              <div className="stock-name">{sr.name}</div>
+              {inWl&&<span style={{fontSize:11,color:'var(--accent2)',background:'rgba(124,77,255,0.1)',padding:'2px 8px',borderRadius:20,display:'inline-block',marginTop:4}}>⭐ In Watchlist</span>}
+            </div>
+            <div className="stock-price-block">
+              <div className="stock-price">${fmtNum(sr.price)}</div>
+              <div className={`stock-change ${sr.pct>=0?'pos':'neg'}`}>{fmtPct(sr.pct)} today</div>
+            </div>
+          </div>
+ 
+          {/* Sparkline */}
+          <div style={{marginBottom:20}}>
+            <div style={{fontSize:11,color:'var(--text3)',marginBottom:6,fontFamily:"'DM Mono',monospace"}}>30-DAY PRICE TREND</div>
+            <Sparkline data={sr.spark} positive={sr.pct>=0}/>
+          </div>
+ 
+          {/* Metrics */}
+          <div className="metrics-grid">
+            <div className="metric">
+              <div className="metric-label">50-Day DMA</div>
+              <div className="metric-value">${fmtNum(sr.dma50)}</div>
+              <div className="metric-sub">{sr.price>sr.dma50?'▲ Price above':'▼ Price below'}</div>
+            </div>
+            <div className="metric">
+              <div className="metric-label">200-Day DMA</div>
+              <div className="metric-value">${fmtNum(sr.dma200)}</div>
+              <div className="metric-sub">{sr.price>sr.dma200?'▲ Bullish trend':'▼ Bearish trend'}</div>
+            </div>
+            <div className="metric">
+              <div className="metric-label">P/E Ratio</div>
+              <div className="metric-value">{sr.pe}x</div>
+              <div className="metric-sub">{sr.pe<20?'Undervalued':sr.pe>50?'Overvalued':'Fair value'}</div>
+            </div>
+            <div className="metric">
+              <div className="metric-label">Beta (Volatility)</div>
+              <div className={`metric-value ${sr.beta>1.5?'red':sr.beta<0.8?'green':'yellow'}`}>{sr.beta}</div>
+              <div className="metric-sub">{sr.beta>1.5?'High risk':sr.beta<0.8?'Low risk':'Moderate risk'}</div>
+            </div>
+            <div className="metric">
+              <div className="metric-label">Volume</div>
+              <div className="metric-value" style={{fontSize:16}}>{(sr.vol/1e6).toFixed(1)}M</div>
+              <div className="metric-sub">Shares traded</div>
+            </div>
+            <div className="metric">
+              <div className="metric-label">RSI ({sr.rsi})</div>
+              <div className={`metric-value ${getRSIColor(sr.rsi)}`}>{getRSILabel(sr.rsi)}</div>
+              <div style={{height:6,background:'var(--surface)',borderRadius:3,marginTop:6,overflow:'hidden'}}>
+                <div style={{width:sr.rsi+'%',height:'100%',borderRadius:3,background:sr.rsi>70?'var(--red)':sr.rsi<30?'var(--green)':'var(--yellow)'}}/>
+              </div>
+            </div>
+          </div>
+ 
+          {/* ROI if in portfolio */}
+          {portEntry&&<div style={{background:'var(--surface3)',borderRadius:10,padding:14,marginBottom:16}}>
+            <div style={{fontSize:11,color:'var(--text3)',marginBottom:8,fontFamily:"'DM Mono',monospace"}}>YOUR POSITION</div>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:10}}>
+              <div><div style={{fontSize:11,color:'var(--text3)'}}>Avg Buy Price</div><div style={{fontWeight:700,fontFamily:"'Syne',sans-serif"}}>${fmtNum(portEntry.avgPrice)}</div></div>
+              <div><div style={{fontSize:11,color:'var(--text3)'}}>Qty Held</div><div style={{fontWeight:700,fontFamily:"'Syne',sans-serif"}}>{portEntry.qty}</div></div>
+              <div><div style={{fontSize:11,color:'var(--text3)'}}>ROI</div>
+                <div style={{fontWeight:700,fontFamily:"'Syne',sans-serif",color:((sr.price-portEntry.avgPrice)/portEntry.avgPrice*100)>=0?'var(--green)':'var(--red)'}}>
+                  {fmtPct((sr.price-portEntry.avgPrice)/portEntry.avgPrice*100)}
+                </div>
+              </div>
+            </div>
+          </div>}
+ 
+          {/* Recommendation */}
+          <div className={`rec-banner ${rec.type}`} style={{marginBottom:16}}>
+            <div className="rec-icon">{rec.type==='buy'?'🚀':rec.type==='sell'?'🔴':'⚡'}</div>
+            <div><div className={`rec-action ${rec.type}`}>{rec.action}</div><div className="rec-reason">{rec.reason}</div></div>
+          </div>
+ 
+          {/* AI Insight */}
+          <div className="ai-insight" style={{marginBottom:16}}>
+            <div className="ai-header">
+              <div className="ai-badge"><div className="ai-dot"/>AI INSIGHT</div>
+            </div>
+            <div className="ai-text">
+              {sr.ticker} is currently trading at <strong>${fmtNum(sr.price)}</strong> with an RSI of <strong>{sr.rsi}</strong> ({getRSILabel(sr.rsi)}).
+              The stock is {sr.price>sr.dma50?'above':'below'} its 50-day DMA of ${fmtNum(sr.dma50)}, suggesting a <strong>{sr.price>sr.dma50?'bullish':'bearish'}</strong> short-term trend.
+              With a beta of {sr.beta}, this is a <strong>{sr.beta>1.5?'high-risk, high-reward':sr.beta<0.8?'low-risk, stable':'moderate-risk'}</strong> investment.
+              P/E of {sr.pe}x indicates the stock is <strong>{sr.pe<20?'potentially undervalued':sr.pe>50?'richly valued':'fairly valued'}</strong> relative to earnings.
+            </div>
+          </div>
+ 
+          {/* Action Buttons */}
+          <div style={{display:'flex',gap:10,marginBottom:16,flexWrap:'wrap'}}>
+            <button className="btn-action" onClick={addToWatchlist} disabled={inWl} style={inWl?{opacity:0.4}:{}}>
+              {inWl?'⭐ In Watchlist':'☆ Add to Watchlist'}
+            </button>
+          </div>
+ 
+          {/* Add to Portfolio */}
+          <div className="add-form">
+            <div style={{fontSize:12,color:'var(--text3)',marginBottom:12,fontFamily:"'DM Mono',monospace"}}>ADD TO PORTFOLIO</div>
+            <div className="add-form-grid">
+              <div className="form-group-sm">
+                <label className="label-sm">Qty (Shares)</label>
+                <input className="input-sm" type="number" min="1" placeholder="e.g. 10" value={addQty} onChange={e=>setAddQty(e.target.value)}/>
+              </div>
+              <div className="form-group-sm">
+                <label className="label-sm">Buy Price ($)</label>
+                <input className="input-sm" type="number" min="0.01" step="0.01" placeholder={`e.g. ${sr.price.toFixed(2)}`} value={addPrice} onChange={e=>setAddPrice(e.target.value)}/>
+              </div>
+              <button className="btn-add" onClick={addToPort}>＋ Add</button>
+            </div>
+          </div>
+        </div>}
+ 
+        {!sr&&!searching&&<div className="empty-state">
+          <div className="empty-icon">📈</div>
+          <div className="empty-text">Search a stock ticker to begin analysis</div>
+        </div>}
+      </div>
+    </div>
+  </div>;
+}
+ 
+// ─── PORTFOLIO PAGE ───────────────────────────────────────────────────────────
+function PortfolioPage({portfolio,watchlist,removeFromPort}){
+  const totalInvested=portfolio.reduce((s,p)=>s+p.qty*p.avgPrice,0);
+  const totalCurrent=portfolio.reduce((s,p)=>{const st=MOCK_STOCKS[p.ticker];return s+(st?p.qty*st.price:p.qty*p.avgPrice);},0);
+  const totalGain=totalCurrent-totalInvested;
+  const totalRoi=totalInvested>0?(totalGain/totalInvested)*100:0;
+ 
+  if(!portfolio.length) return <div className="page fade-up">
+    <div className="card"><div className="card-body"><div className="empty-state">
+      <div className="empty-icon">💼</div>
+      <div className="empty-text">Your portfolio is empty. Search for stocks and add them.</div>
+    </div></div></div>
+  </div>;
+ 
+  return <div className="page fade-up">
+    <div className="port-summary">
+      <div>
+        <div style={{fontSize:11,color:'var(--text3)',marginBottom:4,fontFamily:"'DM Mono',monospace"}}>TOTAL PORTFOLIO VALUE</div>
+        <div className="port-total">₹{fmtNum(totalCurrent)}</div>
+        <div className={`port-gain`} style={{color:totalGain>=0?'var(--green)':'var(--red)'}}>
+          {totalGain>=0?'▲':'▼'} ₹{fmtNum(Math.abs(totalGain))} ({fmtPct(totalRoi)}) overall
+        </div>
+      </div>
+      <div style={{textAlign:'right'}}>
+        <div style={{fontSize:11,color:'var(--text3)',marginBottom:4,fontFamily:"'DM Mono',monospace"}}>INVESTED</div>
+        <div style={{fontFamily:"'Syne',sans-serif",fontSize:18,fontWeight:700}}>₹{fmtNum(totalInvested)}</div>
+        <div style={{fontSize:12,color:'var(--text2)'}}>{portfolio.length} holdings</div>
+      </div>
+    </div>
+    <div className="card">
+      <div className="card-header"><div className="card-title">💼 Holdings</div></div>
+      <div style={{overflowX:'auto'}}>
+        <table className="port-table">
+          <thead><tr>
+            <th>Stock</th><th>Qty</th><th>Avg Price</th><th>Current</th><th>Value</th><th>P&L</th><th>ROI</th><th>Signal</th><th>Action</th>
+          </tr></thead>
+          <tbody>
+            {portfolio.map((p,i)=>{
+              const st=MOCK_STOCKS[p.ticker];
+              if(!st) return null;
+              const currVal=p.qty*st.price;
+              const cost=p.qty*p.avgPrice;
+              const pnl=currVal-cost;
+              const roi=((st.price-p.avgPrice)/p.avgPrice)*100;
+              const rec=getRecommendation(st,p.avgPrice,watchlist.some(w=>w.ticker===p.ticker));
+              return <tr key={i}>
+                <td>
+                  <div style={{display:'flex',alignItems:'center',gap:8}}>
+                    <span className="port-ticker-badge">{p.ticker}</span>
+                    <span style={{fontSize:12,color:'var(--text2)'}}>{p.name}</span>
+                  </div>
+                </td>
+                <td>{p.qty}</td>
+                <td style={{fontFamily:"'DM Mono',monospace",fontSize:13}}>${fmtNum(p.avgPrice)}</td>
+                <td style={{fontFamily:"'DM Mono',monospace",fontSize:13}}>${fmtNum(st.price)}</td>
+                <td style={{fontFamily:"'DM Mono',monospace",fontSize:13}}>${fmtNum(currVal)}</td>
+                <td><span className={`roi-badge ${pnl>=0?'pos':'neg'}`}>{pnl>=0?'+':''}{fmtNum(pnl)}</span></td>
+                <td><span className={`roi-badge ${roi>=0?'pos':'neg'}`}>{fmtPct(roi)}</span></td>
+                <td><span className={`rec-tag ${rec.type}`}>{rec.action}</span></td>
+                <td><button className="btn-action danger" onClick={()=>removeFromPort(p.ticker)}>Remove</button></td>
+              </tr>;
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>;
+}
+ 
+// ─── WATCHLIST PAGE ───────────────────────────────────────────────────────────
+function WatchlistPage({watchlist,portfolio,removeFromWl,setPage,setSearchTicker}){
+  if(!watchlist.length) return <div className="page fade-up">
+    <div className="card"><div className="card-body"><div className="empty-state">
+      <div className="empty-icon">⭐</div>
+      <div className="empty-text">Watchlist is empty. Search stocks and add to watchlist.</div>
+      <button className="btn-primary" style={{width:'auto',padding:'12px 28px',marginTop:16}} onClick={()=>setPage('search')}>Search Stocks →</button>
+    </div></div></div>
+  </div>;
+ 
+  return <div className="page fade-up">
+    <div className="content-grid">
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(260px,1fr))',gap:16,alignContent:'start'}}>
+        {watchlist.map((w,i)=>{
+          const st=MOCK_STOCKS[w.ticker];
+          if(!st) return null;
+          const rec=getRecommendation(st,null,true);
+          const spark=generateSparkline(st.price);
+          return <div key={i} className="card" style={{cursor:'pointer'}} onClick={()=>{setSearchTicker(w.ticker);setPage('search');}}>
+            <div className="card-body">
+              <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:12}}>
+                <div>
+                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:12,color:'var(--accent)'}}>{w.ticker}</div>
+                  <div style={{fontFamily:"'Syne',sans-serif",fontSize:15,fontWeight:700,marginTop:2}}>{w.name}</div>
+                  <div className="sector-badge" style={{marginTop:4}}>{st.sector}</div>
+                </div>
+                <button className="btn-action danger" style={{zIndex:1}} onClick={e=>{e.stopPropagation();removeFromWl(w.ticker);}}>✕</button>
+              </div>
+              <Sparkline data={spark} positive={st.pct>=0}/>
+              <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginTop:12}}>
+                <div>
+                  <div style={{fontFamily:"'Syne',sans-serif",fontSize:20,fontWeight:800}}>${fmtNum(st.price)}</div>
+                  <div style={{fontSize:12,color:st.pct>=0?'var(--green)':'var(--red)'}}>{fmtPct(st.pct)} today</div>
+                </div>
+                <span className={`rec-tag ${rec.type}`} style={{fontSize:13,padding:'6px 14px'}}>{rec.action}</span>
+              </div>
+              <div style={{marginTop:12,display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
+                <div style={{background:'var(--surface2)',borderRadius:8,padding:'8px 10px'}}>
+                  <div style={{fontSize:10,color:'var(--text3)',fontFamily:"'DM Mono',monospace"}}>RSI</div>
+                  <div style={{fontSize:14,fontWeight:700,color:getRSIColor(st.rsi)==='red'?'var(--red)':getRSIColor(st.rsi)==='green'?'var(--green)':'var(--yellow)'}}>{st.rsi}</div>
+                </div>
+                <div style={{background:'var(--surface2)',borderRadius:8,padding:'8px 10px'}}>
+                  <div style={{fontSize:10,color:'var(--text3)',fontFamily:"'DM Mono',monospace"}}>P/E</div>
+                  <div style={{fontSize:14,fontWeight:700}}>{st.pe}x</div>
+                </div>
+              </div>
+            </div>
+          </div>;
+        })}
+      </div>
+    </div>
+  </div>;
+}
+ 
+// ─── SIGNALS PAGE ─────────────────────────────────────────────────────────────
+function SignalsPage({portfolio,watchlist}){
+  const allTickers=[...new Set([...portfolio.map(p=>p.ticker),...watchlist.map(w=>w.ticker)])];
+  if(!allTickers.length) return <div className="page fade-up">
+    <div className="card"><div className="card-body"><div className="empty-state">
+      <div className="empty-icon">🎯</div>
+      <div className="empty-text">Add stocks to your portfolio or watchlist to see trade signals.</div>
+    </div></div></div>
+  </div>;
+ 
+  const signals=allTickers.map(ticker=>{
+    const st=MOCK_STOCKS[ticker];if(!st) return null;
+    const portEntry=portfolio.find(p=>p.ticker===ticker);
+    const inWl=watchlist.some(w=>w.ticker===ticker);
+    const rec=getRecommendation(st,portEntry?.avgPrice,inWl);
+    return {ticker,st,portEntry,inWl,rec};
+  }).filter(Boolean);
+ 
+  return <div className="page fade-up">
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(300px,1fr))',gap:16}}>
+      {signals.map(({ticker,st,portEntry,rec},i)=>{
+        const roi=portEntry?((st.price-portEntry.avgPrice)/portEntry.avgPrice*100):null;
+        return <div key={i} className="card">
+          <div className="card-body">
+            <div style={{display:'flex',justifyContent:'space-between',marginBottom:12}}>
+              <div>
+                <span className="port-ticker-badge">{ticker}</span>
+                <span style={{marginLeft:8,fontSize:12,color:'var(--text2)'}}>{st.name}</span>
+              </div>
+              <span className={`rec-tag ${rec.type}`} style={{fontSize:13,padding:'5px 14px'}}>{rec.action}</span>
+            </div>
+            <div className={`rec-banner ${rec.type}`} style={{marginBottom:12}}>
+              <div style={{fontSize:20}}>{rec.type==='buy'?'🚀':rec.type==='sell'?'🔴':'⚡'}</div>
+              <div><div className={`rec-action ${rec.type}`} style={{fontSize:14}}>{rec.action} SIGNAL</div>
+              <div style={{fontSize:12,color:'var(--text2)'}}>{rec.reason}</div></div>
+            </div>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:8}}>
+              <div style={{background:'var(--surface2)',borderRadius:8,padding:'8px 10px',textAlign:'center'}}>
+                <div style={{fontSize:10,color:'var(--text3)',fontFamily:"'DM Mono',monospace",marginBottom:2}}>RSI</div>
+                <div style={{fontWeight:700,color:st.rsi>70?'var(--red)':st.rsi<30?'var(--green)':'var(--yellow)'}}>{st.rsi}</div>
+              </div>
+              <div style={{background:'var(--surface2)',borderRadius:8,padding:'8px 10px',textAlign:'center'}}>
+                <div style={{fontSize:10,color:'var(--text3)',fontFamily:"'DM Mono',monospace",marginBottom:2}}>BETA</div>
+                <div style={{fontWeight:700}}>{st.beta}</div>
+              </div>
+              <div style={{background:'var(--surface2)',borderRadius:8,padding:'8px 10px',textAlign:'center'}}>
+                <div style={{fontSize:10,color:'var(--text3)',fontFamily:"'DM Mono',monospace",marginBottom:2}}>{roi!==null?'ROI':'P/E'}</div>
+                <div style={{fontWeight:700,color:roi!==null?(roi>=0?'var(--green)':'var(--red)'):'var(--text)'}}>{roi!==null?fmtPct(roi):st.pe+'x'}</div>
+              </div>
+            </div>
+          </div>
+        </div>;
+      })}
+    </div>
+  </div>;
+}
+ 
+// ─── RISK PAGE ────────────────────────────────────────────────────────────────
+function RiskPage({portfolio}){
+  if(!portfolio.length) return <div className="page fade-up">
+    <div className="card"><div className="card-body"><div className="empty-state">
+      <div className="empty-icon">⚡</div>
+      <div className="empty-text">Add stocks to your portfolio to see risk analysis.</div>
+    </div></div></div>
+  </div>;
+ 
+  const avgBeta=portfolio.reduce((s,p)=>{const st=MOCK_STOCKS[p.ticker];return st?s+st.beta:s;},0)/(portfolio.length||1);
+  const riskLevel=avgBeta<0.8?'Low':avgBeta<1.2?'Moderate':avgBeta<1.6?'High':'Very High';
+  const riskColor=avgBeta<0.8?'var(--green)':avgBeta<1.2?'var(--yellow)':avgBeta<1.6?'var(--accent3)':'var(--red)';
+ 
+  const sectors={};
+  portfolio.forEach(p=>{
+    const st=MOCK_STOCKS[p.ticker];
+    if(!st) return;
+    sectors[st.sector]=(sectors[st.sector]||0)+p.qty*st.price;
+  });
+  const totalVal=Object.values(sectors).reduce((a,b)=>a+b,0)||1;
+ 
+  return <div className="page fade-up">
+    <div className="stats-row" style={{gridTemplateColumns:'repeat(3,1fr)'}}>
+      <div className="stat-card blue">
+        <div className="stat-label">Portfolio Beta</div>
+        <div className="stat-value" style={{color:riskColor}}>{avgBeta.toFixed(2)}</div>
+        <div className="stat-sub">Risk vs Market</div>
+      </div>
+      <div className="stat-card">
+        <div className="stat-label">Risk Level</div>
+        <div className="stat-value" style={{color:riskColor}}>{riskLevel}</div>
+        <div className="stat-sub">Overall assessment</div>
+      </div>
+      <div className="stat-card">
+        <div className="stat-label">Diversification</div>
+        <div className="stat-value" style={{color:Object.keys(sectors).length>=3?'var(--green)':'var(--yellow)'}}>{Object.keys(sectors).length}</div>
+        <div className="stat-sub">Sectors covered</div>
+      </div>
+    </div>
+ 
+    <div className="content-grid">
+      <div className="card">
+        <div className="card-header"><div className="card-title">⚡ Individual Stock Risk</div></div>
+        <div style={{overflowX:'auto'}}>
+          <table className="port-table">
+            <thead><tr><th>Stock</th><th>Sector</th><th>Beta</th><th>Risk Level</th><th>RSI Status</th></tr></thead>
+            <tbody>
+              {portfolio.map((p,i)=>{
+                const st=MOCK_STOCKS[p.ticker];if(!st) return null;
+                const rl=st.beta<0.8?'Low':st.beta<1.2?'Moderate':st.beta<1.6?'High':'Very High';
+                const rc=st.beta<0.8?'var(--green)':st.beta<1.2?'var(--yellow)':st.beta<1.6?'var(--accent3)':'var(--red)';
+                return <tr key={i}>
+                  <td><span className="port-ticker-badge">{p.ticker}</span></td>
+                  <td><span className="sector-badge">{st.sector}</span></td>
+                  <td style={{fontWeight:700,color:rc}}>{st.beta}</td>
+                  <td style={{color:rc,fontWeight:600}}>{rl}</td>
+                  <td><span className={`rec-tag ${getRSIColor(st.rsi)==='green'?'buy':getRSIColor(st.rsi)==='red'?'sell':'hold'}`}>{getRSILabel(st.rsi)}</span></td>
+                </tr>;
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+ 
+      <div className="card">
+        <div className="card-header"><div className="card-title">🥧 Sector Allocation</div></div>
+        <div className="card-body">
+          {Object.entries(sectors).map(([sec,val],i)=>{
+            const pct=(val/totalVal)*100;
+            const colors=['var(--accent)','var(--accent2)','var(--green)','var(--yellow)','var(--accent3)','var(--red)'];
+            return <div key={i} style={{marginBottom:14}}>
+              <div style={{display:'flex',justifyContent:'space-between',fontSize:13,marginBottom:6}}>
+                <span style={{color:'var(--text2)'}}>{sec}</span>
+                <span style={{fontWeight:600,fontFamily:"'DM Mono',monospace"}}>{pct.toFixed(1)}%</span>
+              </div>
+              <div className="progress-wrap">
+                <div className="progress-fill" style={{width:pct+'%',background:colors[i%colors.length]}}/>
+              </div>
+            </div>;
+          })}
+          {Object.keys(sectors).length<3&&<div className="ai-insight" style={{marginTop:16}}>
+            <div className="ai-header"><div className="ai-badge"><div className="ai-dot"/>AI ADVICE</div></div>
+            <div className="ai-text">Your portfolio is concentrated in {Object.keys(sectors).length} sector(s). Consider diversifying across more sectors to reduce risk.</div>
+          </div>}
+        </div>
+      </div>
+    </div>
+  </div>;
+}
+ 
+// ─── APP ROOT ─────────────────────────────────────────────────────────────────
+function App(){
+  const [screen,setScreen]=useState('login'); // login | register | dashboard
+  const [user,setUser]=useState(null);
+  const [toast,setToast]=useState(null);
+ 
+  const showToast=(msg,type='success')=>{setToast({msg,type});};
+ 
+  const handleLogin=(u)=>{setUser(u);setScreen('dashboard');showToast(`Welcome back, ${u.name}! 🚀`,'success');};
+  const handleLogout=()=>{setUser(null);setScreen('login');};
+ 
+  return <>
+    {toast&&<Toast msg={toast.msg} type={toast.type} onClose={()=>setToast(null)}/>}
+    {screen==='register'&&<RegisterPage onGotoLogin={()=>setScreen('login')} onToast={showToast}/>}
+    {screen==='login'&&<LoginPage onLogin={handleLogin} onGotoRegister={()=>setScreen('register')} onToast={showToast}/>}
+    {screen==='dashboard'&&user&&<Dashboard user={user} onLogout={handleLogout} onToast={showToast}/>}
+  </>;
+}
+ 
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
